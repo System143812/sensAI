@@ -1,8 +1,17 @@
-# Nestjs specific
+# Nestjs & Sensai-Core specific
 /dist
 /node_modules
+**/node_modules/
+sensai-core/node_modules/
+sensai-core/dist/
+sensai-core/.env
 /build
 /tmp
+/docs/
+
+# Assets & binary docs
+/extracted_labs/
+*.docx
 
 # Logs
 logs
@@ -22,3 +31,7 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# md's
+*UDE.md
+
