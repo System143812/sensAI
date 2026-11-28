@@ -35,3 +35,8 @@ lerna-debug.log*
 # md's
 *UDE.md
 
+# TypeScript build info
+*.tsbuildinfo
+sensai-core/*.tsbuildinfo
+
+
