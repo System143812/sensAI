@@ -1,23 +1,12 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { FocusSession } from './entities/focus-session.entity';
-import { Intervention } from './entities/intervention.entity';
+import { FocusRepository } from './focus.repository';
 
 @Injectable()
 export class FocusService {
-  constructor(
-    @InjectRepository(FocusSession)
-    private focusRepository: Repository<FocusSession>,
-    @InjectRepository(Intervention)
-    private interventionRepository: Repository<Intervention>,
-  ) {}
+  constructor(private readonly focusRepository: FocusRepository) {}
 
   async createSession(userId: number, dto: any) {
-    // Check if there's already an active (unended) session
-    const active = await this.focusRepository.findOne({
-      where: { userId, endedAt: null },
-    });
+    const active = await this.focusRepository.findActiveSession(userId);
     if (active) {
       throw new ConflictException({
         success: false,
@@ -28,11 +17,11 @@ export class FocusService {
       });
     }
 
-    const session = this.focusRepository.create({
+    const session = this.focusRepository.createSession({
       plannedActivity: dto.plannedActivity,
       userId,
     });
-    const saved = await this.focusRepository.save(session);
+    const saved = await this.focusRepository.saveSession(session);
     return {
       focusSessionId: saved.id,
       plannedActivity: saved.plannedActivity,
@@ -43,9 +32,7 @@ export class FocusService {
   }
 
   async endSession(userId: number, id: number, dto: any) {
-    const session = await this.focusRepository.findOne({
-      where: { id, userId },
-    });
+    const session = await this.focusRepository.findSessionByIdAndUser(id, userId);
     if (!session) {
       throw new NotFoundException({
         success: false,
@@ -72,7 +59,7 @@ export class FocusService {
       session.distractionCount = dto.distractionCount;
     }
 
-    const updated = await this.focusRepository.save(session);
+    const updated = await this.focusRepository.saveSession(session);
     return {
       focusSessionId: updated.id,
       plannedActivity: updated.plannedActivity,
@@ -87,12 +74,7 @@ export class FocusService {
     const limit = parseInt(query?.limit, 10) || 10;
     const skip = (page - 1) * limit;
 
-    const [data, total] = await this.focusRepository.findAndCount({
-      where: { userId },
-      order: { startedAt: 'DESC' },
-      skip,
-      take: limit,
-    });
+    const [data, total] = await this.focusRepository.findSessionsAndCount(userId, skip, limit);
 
     return {
       data: data.map((s) => ({
@@ -109,9 +91,7 @@ export class FocusService {
   }
 
   async getInterventions(userId: number, sessionId: number) {
-    const session = await this.focusRepository.findOne({
-      where: { id: sessionId, userId },
-    });
+    const session = await this.focusRepository.findSessionByIdAndUser(sessionId, userId);
     if (!session) {
       throw new NotFoundException({
         success: false,
@@ -122,10 +102,7 @@ export class FocusService {
       });
     }
 
-    const interventions = await this.interventionRepository.find({
-      where: { focusSessionId: sessionId },
-      order: { deliveredAt: 'ASC' },
-    });
+    const interventions = await this.focusRepository.findInterventions(sessionId);
 
     return {
       data: interventions.map((i) => ({

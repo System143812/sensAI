@@ -1,20 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Task } from './entities/task.entity';
-import { Schedule } from './entities/schedule.entity';
-import { Commitment } from './entities/commitment.entity';
+import { PlannerRepository } from './planner.repository';
 
 @Injectable()
 export class PlannerService {
-  constructor(
-    @InjectRepository(Task)
-    private taskRepository: Repository<Task>,
-    @InjectRepository(Schedule)
-    private scheduleRepository: Repository<Schedule>,
-    @InjectRepository(Commitment)
-    private commitmentRepository: Repository<Commitment>,
-  ) {}
+  constructor(private readonly plannerRepository: PlannerRepository) {}
 
   // Tasks
   async createTask(userId: number, dto: any) {
@@ -27,7 +16,7 @@ export class PlannerService {
         timestamp: new Date().toISOString(),
       });
     }
-    const task = this.taskRepository.create({
+    const task = this.plannerRepository.createTask({
       title: dto.title,
       description: dto.description,
       priority: dto.priority || 'Medium',
@@ -35,7 +24,7 @@ export class PlannerService {
       dueDate: dto.dueDate,
       userId,
     });
-    const saved = await this.taskRepository.save(task);
+    const saved = await this.plannerRepository.saveTask(task);
     return {
       taskId: saved.id,
       title: saved.title,
@@ -57,12 +46,7 @@ export class PlannerService {
     const limit = parseInt(query.limit, 10) || 10;
     const skip = (page - 1) * limit;
 
-    const [data, total] = await this.taskRepository.findAndCount({
-      where,
-      order: { createdAt: 'DESC' },
-      skip,
-      take: limit,
-    });
+    const [data, total] = await this.plannerRepository.findTasksAndCount(where, skip, limit);
 
     return {
       data: data.map((t) => ({
@@ -92,7 +76,7 @@ export class PlannerService {
       });
     }
 
-    const task = await this.taskRepository.findOne({ where: { id, userId } });
+    const task = await this.plannerRepository.findTaskByIdAndUser(id, userId);
     if (!task) {
       throw new NotFoundException({
         success: false,
@@ -109,7 +93,7 @@ export class PlannerService {
     task.status = dto.status;
     task.dueDate = dto.dueDate;
 
-    const updated = await this.taskRepository.save(task);
+    const updated = await this.plannerRepository.saveTask(task);
     return {
       taskId: updated.id,
       title: updated.title,
@@ -123,7 +107,7 @@ export class PlannerService {
   }
 
   async updateTask(userId: number, id: number, dto: any) {
-    const task = await this.taskRepository.findOne({ where: { id, userId } });
+    const task = await this.plannerRepository.findTaskByIdAndUser(id, userId);
     if (!task) {
       throw new NotFoundException({
         success: false,
@@ -140,7 +124,7 @@ export class PlannerService {
     if (dto.status !== undefined) task.status = dto.status;
     if (dto.dueDate !== undefined) task.dueDate = dto.dueDate;
 
-    const updated = await this.taskRepository.save(task);
+    const updated = await this.plannerRepository.saveTask(task);
     return {
       taskId: updated.id,
       title: updated.title,
@@ -154,7 +138,7 @@ export class PlannerService {
   }
 
   async removeTask(userId: number, id: number) {
-    const task = await this.taskRepository.findOne({ where: { id, userId } });
+    const task = await this.plannerRepository.findTaskByIdAndUser(id, userId);
     if (!task) {
       throw new NotFoundException({
         success: false,
@@ -164,13 +148,13 @@ export class PlannerService {
         timestamp: new Date().toISOString(),
       });
     }
-    await this.taskRepository.delete(id);
+    await this.plannerRepository.deleteTask(id);
     return; // 204 No Content
   }
 
   // Schedules
   async createSchedule(userId: number, dto: any) {
-    const schedule = this.scheduleRepository.create({
+    const schedule = this.plannerRepository.createSchedule({
       title: dto.title,
       activityType: dto.activityType,
       startTime: dto.startTime,
@@ -178,7 +162,7 @@ export class PlannerService {
       recurrence: dto.recurrence || 'Daily',
       userId,
     });
-    const saved = await this.scheduleRepository.save(schedule);
+    const saved = await this.plannerRepository.saveSchedule(schedule);
     return {
       scheduleId: saved.id,
       title: saved.title,
@@ -200,11 +184,7 @@ export class PlannerService {
     const limit = parseInt(query?.limit, 10) || 10;
     const skip = (page - 1) * limit;
 
-    const [data, total] = await this.scheduleRepository.findAndCount({
-      where,
-      skip,
-      take: limit,
-    });
+    const [data, total] = await this.plannerRepository.findSchedulesAndCount(where, skip, limit);
 
     return {
       data: data.map((s) => ({
@@ -225,7 +205,7 @@ export class PlannerService {
   // Commitments
   async createCommitment(userId: number, dto: any) {
     if (dto.taskId) {
-      const task = await this.taskRepository.findOne({ where: { id: dto.taskId, userId } });
+      const task = await this.plannerRepository.findTaskByIdAndUser(dto.taskId, userId);
       if (!task) {
         throw new NotFoundException({
           success: false,
@@ -237,13 +217,13 @@ export class PlannerService {
       }
     }
 
-    const commitment = this.commitmentRepository.create({
+    const commitment = this.plannerRepository.createCommitment({
       scheduleId: dto.scheduleId,
       taskId: dto.taskId,
       userId,
       status: 'Active',
     });
-    const saved = await this.commitmentRepository.save(commitment);
+    const saved = await this.plannerRepository.saveCommitment(commitment);
     return {
       commitmentId: saved.id,
       scheduleId: saved.scheduleId,
@@ -258,11 +238,7 @@ export class PlannerService {
     const limit = parseInt(query?.limit, 10) || 10;
     const skip = (page - 1) * limit;
 
-    const [data, total] = await this.commitmentRepository.findAndCount({
-      where: { userId },
-      skip,
-      take: limit,
-    });
+    const [data, total] = await this.plannerRepository.findCommitmentsAndCount({ userId }, skip, limit);
 
     return {
       data: data.map((c) => ({
@@ -290,7 +266,7 @@ export class PlannerService {
       });
     }
 
-    const commitment = await this.commitmentRepository.findOne({ where: { id, userId } });
+    const commitment = await this.plannerRepository.findCommitmentByIdAndUser(id, userId);
     if (!commitment) {
       throw new NotFoundException({
         success: false,
@@ -302,7 +278,7 @@ export class PlannerService {
     }
 
     commitment.status = dto.status;
-    const updated = await this.commitmentRepository.save(commitment);
+    const updated = await this.plannerRepository.saveCommitment(commitment);
     return {
       commitmentId: updated.id,
       scheduleId: updated.scheduleId,

@@ -1,7 +1,5 @@
 import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { User } from '../users/entities/user.entity';
+import { UsersRepository } from '../users/users.repository';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import * as bcrypt from 'bcrypt';
@@ -10,21 +8,21 @@ import { JwtService } from '@nestjs/jwt';
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(User)
-    private userRepository: Repository<User>,
+    private usersRepository: UsersRepository,
     private jwtService: JwtService,
   ) {}
 
   async register(registerDto: RegisterDto) {
-    const existing = await this.userRepository.findOne({
-      where: [{ email: registerDto.email }, { username: registerDto.username }],
-    });
+    const existing = await this.usersRepository.findByEmailOrUsername(
+      registerDto.email,
+      registerDto.username,
+    );
     if (existing) {
       throw new ConflictException({
         success: false,
         statusCode: 409,
         message: 'Email already registered.',
-        errors: [`An account with ${registerDto.email} already exists.`],
+        errors: [`An account with ${registerDto.email} or username already exists.`],
         timestamp: new Date().toISOString(),
       });
     }
@@ -32,14 +30,14 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(registerDto.password, salt);
 
-    const user = this.userRepository.create({
+    const user = this.usersRepository.create({
       username: registerDto.username,
       email: registerDto.email,
       passwordHash,
       role: 'Learner',
     });
 
-    const saved = await this.userRepository.save(user);
+    const saved = await this.usersRepository.save(user);
     return {
       userId: saved.id,
       username: saved.username,
@@ -50,9 +48,7 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
-    const user = await this.userRepository.findOne({
-      where: { email: loginDto.email },
-    });
+    const user = await this.usersRepository.findByEmail(loginDto.email);
     if (!user) {
       throw new UnauthorizedException('Invalid email or password.');
     }
@@ -77,7 +73,7 @@ export class AuthService {
   }
 
   async validateUser(userId: number) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
+    const user = await this.usersRepository.findById(userId);
     if (!user) return null;
     const { passwordHash: _, ...result } = user;
     return {

@@ -1,17 +1,13 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { UsersRepository } from './users.repository';
 import { User } from './entities/user.entity';
 
 @Injectable()
 export class UsersService {
-  constructor(
-    @InjectRepository(User)
-    private userRepository: Repository<User>,
-  ) {}
+  constructor(private readonly usersRepository: UsersRepository) {}
 
   async findAll() {
-    const users = await this.userRepository.find();
+    const users = await this.usersRepository.findAll();
     return users.map(({ passwordHash: _, ...u }) => ({
       userId: u.id,
       username: u.username,
@@ -23,7 +19,7 @@ export class UsersService {
   }
 
   async findOne(id: number, currentUserId?: number, currentUserRole?: string) {
-    const user = await this.userRepository.findOne({ where: { id } });
+    const user = await this.usersRepository.findById(id);
     if (!user) {
       throw new NotFoundException({
         success: false,
@@ -56,7 +52,7 @@ export class UsersService {
       });
     }
 
-    const user = await this.userRepository.findOne({ where: { id } });
+    const user = await this.usersRepository.findById(id);
     if (!user) {
       throw new NotFoundException({
         success: false,
@@ -70,7 +66,7 @@ export class UsersService {
     if (updateData.email !== undefined) user.email = updateData.email;
     if (updateData.username !== undefined) user.username = updateData.username;
 
-    const updated = await this.userRepository.save(user);
+    const updated = await this.usersRepository.save(user);
     return {
       userId: updated.id,
       username: updated.username,
@@ -91,7 +87,7 @@ export class UsersService {
       });
     }
 
-    const user = await this.userRepository.findOne({ where: { id } });
+    const user = await this.usersRepository.findById(id);
     if (!user) {
       throw new NotFoundException({
         success: false,
@@ -102,7 +98,7 @@ export class UsersService {
       });
     }
 
-    await this.userRepository.delete(id);
+    await this.usersRepository.delete(id);
     return; // 204 No Content
   }
 }
