@@ -165,6 +165,6 @@ export class ConversationsService {
     }
 
     await this.conversationsRepository.removeConversation(conversation);
-    return { message: 'Conversation deleted successfully' };
+    return { message: 'Conversation deleted successfully', conversationId };
   }
 }

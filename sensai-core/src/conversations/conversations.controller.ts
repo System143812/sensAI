@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Req, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
 import { ConversationsService } from './conversations.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Request } from 'express';
@@ -44,7 +44,6 @@ export class ConversationsController {
   }
 
   @Delete(':id')
-  @HttpCode(204)
   async deleteConversation(@Req() req: RequestWithUser, @Param('id') id: string) {
     return this.conversationsService.deleteConversation(req.user.userId, +id);
   }
