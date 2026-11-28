@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Req, HttpCode } from '@nestjs/common';
 import { ConversationsService } from './conversations.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Request } from 'express';
@@ -27,6 +27,26 @@ export class ConversationsController {
       hintCount: conv.hintCount,
       directAnswerCount: conv.directAnswerCount,
     };
+  }
+
+  @Get()
+  async findAllConversations(@Req() req: RequestWithUser, @Query() query: any) {
+    return this.conversationsService.findAllConversations(req.user.userId, query);
+  }
+
+  @Patch(':id')
+  async updateConversation(
+    @Req() req: RequestWithUser,
+    @Param('id') id: string,
+    @Body() dto: { topic: string },
+  ) {
+    return this.conversationsService.updateConversation(req.user.userId, +id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  async deleteConversation(@Req() req: RequestWithUser, @Param('id') id: string) {
+    return this.conversationsService.deleteConversation(req.user.userId, +id);
   }
 
   @Post(':id/messages')

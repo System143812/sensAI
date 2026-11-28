@@ -9,7 +9,7 @@ export class LlmService {
 
   constructor(private configService: ConfigService) {
     const apiKey = this.configService.get<string>('GROQ_API_KEY') || '';
-    this.model = this.configService.get<string>('GROQ_MODEL') || 'llama-3.1-8b-instant';
+    this.model = this.configService.get<string>('GROQ_MODEL') || 'llama-3.3-70b-versatile';
 
     this.openai = new OpenAI({
       apiKey,
@@ -45,9 +45,15 @@ export class LlmService {
       });
 
       return completion.choices[0]?.message?.content || 'I am here to guide you. What are your thoughts on this problem so far?';
-    } catch (error) {
-      console.error('Groq API Error:', error);
-      throw new Error('Failed to generate mentor response from LLM.');
+    } catch (error: any) {
+      console.error('Groq API Error Details:', {
+        status: error?.status,
+        message: error?.message,
+        error: error?.error,
+        response: error?.response?.data,
+      });
+      const detailedMessage = error?.message || 'Unknown LLM error';
+      throw new Error(`Failed to generate mentor response from LLM: ${detailedMessage}`);
     }
   }
 }

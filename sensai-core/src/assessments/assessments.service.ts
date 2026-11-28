@@ -1,23 +1,18 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Assessment } from './entities/assessment.entity';
+import { AssessmentsRepository } from './assessments.repository';
 
 @Injectable()
 export class AssessmentsService {
-  constructor(
-    @InjectRepository(Assessment)
-    private assessmentRepository: Repository<Assessment>,
-  ) {}
+  constructor(private readonly assessmentsRepository: AssessmentsRepository) {}
 
   async createAssessment(userId: number, dto: any) {
-    const assessment = this.assessmentRepository.create({
+    const assessment = this.assessmentsRepository.create({
       topic: dto.topic,
       questionsJson: typeof dto.questionsJson === 'string' ? dto.questionsJson : JSON.stringify(dto.questionsJson || []),
       wasIndependent: dto.wasIndependent !== undefined ? dto.wasIndependent : true,
       userId,
     });
-    const saved = await this.assessmentRepository.save(assessment);
+    const saved = await this.assessmentsRepository.save(assessment);
     return {
       assessmentId: saved.id,
       topic: saved.topic,
@@ -36,12 +31,7 @@ export class AssessmentsService {
     const limit = parseInt(query?.limit, 10) || 10;
     const skip = (page - 1) * limit;
 
-    const [data, total] = await this.assessmentRepository.findAndCount({
-      where,
-      skip,
-      take: limit,
-      order: { completedAt: 'DESC' },
-    });
+    const [data, total] = await this.assessmentsRepository.findAndCount(where, skip, limit);
 
     return {
       data: data.map((a) => ({
@@ -59,7 +49,7 @@ export class AssessmentsService {
   }
 
   async submitAssessment(userId: number, id: number, dto: any) {
-    const assessment = await this.assessmentRepository.findOne({ where: { id, userId } });
+    const assessment = await this.assessmentsRepository.findByIdAndUser(id, userId);
     if (!assessment) {
       throw new NotFoundException({
         success: false,
@@ -81,11 +71,10 @@ export class AssessmentsService {
     }
 
     assessment.answersJson = typeof dto.answersJson === 'string' ? dto.answersJson : JSON.stringify(dto.answersJson || []);
-    // Simple grading logic or default score calculation
     assessment.score = dto.score !== undefined ? dto.score : 85;
     assessment.completedAt = new Date();
 
-    const updated = await this.assessmentRepository.save(assessment);
+    const updated = await this.assessmentsRepository.save(assessment);
     return {
       assessmentId: updated.id,
       topic: updated.topic,

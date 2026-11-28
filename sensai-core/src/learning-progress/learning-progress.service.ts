@@ -1,23 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { LearningProgress } from './entities/learning-progress.entity';
+import { LearningProgressRepository } from './learning-progress.repository';
 
 @Injectable()
 export class LearningProgressService {
-  constructor(
-    @InjectRepository(LearningProgress)
-    private progressRepository: Repository<LearningProgress>,
-  ) {}
+  constructor(private readonly progressRepository: LearningProgressRepository) {}
 
   async findProgress(userId: number, topic?: string) {
     const where: any = { userId };
     if (topic) where.topic = topic;
 
-    const [data, total] = await this.progressRepository.findAndCount({
-      where,
-      order: { lastAssessed: 'DESC' },
-    });
+    const [data, total] = await this.progressRepository.findAndCount(where);
 
     return {
       data: data.map((p) => ({
