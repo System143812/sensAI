@@ -15,7 +15,7 @@ sensAI is a comprehensive backend core service built with NestJS, TypeScript, My
 - **Focus (`/focus`)**: Focus session monitoring, distraction logging, and adaptive interventions.
 - **Conversations (`/conversations`)**: Interactive AI-driven tutoring sessions with hint counting and direct-answer prevention tracking.
 - **Learning Progress (`/learning-progress`)**: Mastery level tracking, independent success counting, and hint utilization analytics.
-- **LLM Service (`/llm`)**: Integration layer with OpenAI models for intelligent tutoring and pedagogical assistance.
+- **LLM Service (`/llm`)**: Integration layer with Groq API models for intelligent tutoring and pedagogical assistance.
 
 ---
 
@@ -50,7 +50,7 @@ Create a `.env` file in the `sensai-core` directory based on the provided `.env.
 cp .env.example .env
 ```
 
-Update the `.env` file with your local database credentials, JWT secret, and OpenAI API key:
+Update the `.env` file with your local database credentials, JWT secret, and Groq API key:
 
 ```env
 PORT=3000
@@ -60,7 +60,8 @@ DB_USER=root
 DB_PASSWORD=your_mysql_password
 DB_NAME=sensai_db
 JWT_SECRET=your_jwt_secret_key
-OPENAI_API_KEY=your_openai_api_key
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
 ---
